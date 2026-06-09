@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dictée des Nombres - CP / UPE2A</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root {
+            --paper-line: #94a3b8;
+            --ink-color: #1e3a8a;
+            --red-pen: #dc2626;
+            --green-pen: #16a34a;
+        }
+
+        body {
+            background-color: #f8fafc;
+            font-family: 'Caveat', cursive;
+            color: var(--ink-color);
+        }
+
+        .paper-bg {
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(90deg, transparent 79px, #fca5a5 79px, #fca5a5 81px, transparent 81px),
+                linear-gradient(#e2e8f0 .1em, transparent .1em);
+            background-size: 100% 2em;
+            box-shadow: 2px 4px 15px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            position: relative;
+            padding-top: 2em;
+            line-height: 2em;
+            min-height: 80vh;
+        }
+
+        .handwritten {
+            font-family: 'Caveat', cursive;
+            font-size: 2.5rem;
+            line-height: 1.2;
+        }
+
+        .input-number {
+            border: none;
+            border-bottom: 3px dashed var(--ink-color);
+            background: transparent;
+            text-align: center;
+            font-family: 'Caveat', cursive;
+            font-size: 3rem;
+            width: 150px;
+            outline: none;
+            color: var(--ink-color);
+        }
+        
+        .input-number:focus {
+            border-bottom: 3px solid var(--ink-color);
+        }
+
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .btn-school {
+            background: #fef08a;
+            border: 2px solid #eab308;
+            color: #854d0e;
+            box-shadow: 3px 3px 0px #eab308;
+            transition: all 0.1s ease;
+        }
+        .btn-school:hover {
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0px #eab308;
+        }
+        .btn-school:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #eab308;
+        }
+
+        .feedback-anim {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .hidden-section {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex items-center justify-center">
+
+    <div id="custom-modal" class="hidden fixed inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 text-center">
+            <h3 id="modal-title" class="text-2xl font-bold mb-4 font-sans text-slate-800"></h3>
+            <p id="modal-desc" class="text-lg text-slate-600 mb-6 font-sans whitespace-pre-wrap"></p>
+            <div class="flex justify-center gap-4">
+                <button id="modal-cancel-btn" class="px-6 py-2 rounded bg-slate-200 text-slate-700 font-bold hover:bg-slate-300 hidden">Annuler</button>
+                <button id="modal-confirm-btn" class="px-6 py-2 rounded bg-blue-600 text-white font-bold hover:bg-blue-700">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="paper-bg w-full max-w-4xl mx-auto p-6 md:p-12 relative">
+        
+        <button id="btn-lock" onclick="app.showSection('teacher-login')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600" title="Espace Enseignant">
+            <i data-lucide="lock"></i>
+        </button>
+
+        <div id="section-home" class="hidden-section text-center flex flex-col items-center justify-center h-full">
+            <h1 class="text-5xl md:text-7xl font-bold mb-8 text-blue-800 mt-8">Dictée des Nombres</h1>
+            <i data-lucide="pencil" class="w-16 h-16 text-blue-600 mb-8"></i>
+            
+            <div class="w-full max-w-sm">
+                <label class="text-3xl block mb-4">Comment t'appelles-tu ?</label>
+                <input type="text" id="student-name" class="input-number w-full mb-8 text-4xl" placeholder="Ton prénom">
+                <button onclick="app.startSetup()" class="btn-school text-3xl px-8 py-3 rounded-xl font-bold w-full mb-8">
+                    Jouer ! <i data-lucide="play" class="inline-block ml-2 w-8 h-8"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- NOUVELLE SECTION : CHOIX DU MODE -->
+        <div id="section-mode" class="hidden-section text-center flex flex-col items-center justify-center h-full">
+            <button onclick="app.showSection('home')" class="absolute top-4 left-4 text-blue-600 hover:text-blue-800">
+                <i data-lucide="arrow-left" class="w-8 h-8"></i>
+            </button>
+            <h2 class="text-5xl font-bold mb-12 mt-4 text-slate-800">Choisis ton mode</h2>
+            
+            <div class="flex flex-col gap-6 max-w-md mx-auto w-full">
+                <button onclick="app.showSection('family')" class="btn-school text-4xl py-6 px-4 rounded-xl font-bold flex items-center justify-center gap-4">
+                    <i data-lucide="grid" class="w-10 h-10"></i> Une famille précise
+                </button>
+                <button onclick="app.startRandomMode()" class="bg-blue-100 border-2 border-blue-400 text-blue-800 shadow-[3px_3px_0px_#60a5fa] text-4xl py-6 px-4 rounded-xl font-bold hover:-translate-y-px hover:-translate-x-px hover:shadow-[4px_4px_0px_#60a5fa] active:translate-y-[2px] active:translate-x-[2px] active:shadow-[1px_1px_0px_#60a5fa] transition-all flex items-center justify-center gap-4">
+                    <i data-lucide="shuffle" class="w-10 h-10"></i> Aléatoire (0 à 100)
+                </button>
+            </div>
+        </div>
+
+        <div id="section-family" class="hidden-section text-center">
+            <button onclick="app.showSection('mode')" class="absolute top-4 left-4 text-blue-600 hover:text-blue-800">
+                <i data-lucide="arrow-left" class="w-8 h-8"></i>
+            </button>
+            <h2 class="text-4xl font-bold mb-6 mt-4">Choisis une famille de nombres</h2>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8" id="family-grid">
+                <!-- Généré par JS -->
+            </div>
+        </div>
+
+        <div id="section-game" class="hidden-section text-center relative">
+            <div class="flex justify-between items-center border-b-2 border-blue-200 pb-4 mb-8">
+                <div class="text-2xl font-bold text-gray-600 flex items-center">
+                    <i data-lucide="clock" class="mr-2"></i> <span id="timer-display">00:00</span>
+                </div>
+                <div class="text-3xl font-bold text-blue-800">
+                    Question : <span id="question-counter">1</span> / 10
+                </div>
+                <button onclick="app.quitGame()" class="text-red-500 hover:text-red-700">
+                    <i data-lucide="x-circle" class="w-8 h-8"></i>
+                </button>
+            </div>
+
+            <div class="my-12">
+                <div class="handwritten text-6xl md:text-7xl font-bold text-black mb-2 min-h-[80px] flex items-center justify-center leading-none" id="word-display">
+                    <!-- Mot écrit ici -->
+                </div>
+                
+                <!-- Zone Phonétique ajoutée ici -->
+                <div class="text-2xl md:text-3xl text-gray-500 font-sans italic mb-8 flex items-center justify-center min-h-[40px]" id="phonetic-display">
+                    <!-- Phonétique ici -->
+                </div>
+                
+                <button onclick="app.playAudio()" class="bg-blue-100 hover:bg-blue-200 text-blue-800 rounded-full p-6 mx-auto mb-12 shadow-md transition transform hover:scale-110 active:scale-95" aria-label="Écouter le nombre">
+                    <i data-lucide="ear" class="w-12 h-12"></i>
+                </button>
+
+                <div>
+                    <input type="number" id="number-input" class="input-number" placeholder="?" onkeypress="if(event.key === 'Enter') app.checkAnswer()">
+                </div>
+                
+                <button onclick="app.checkAnswer()" class="btn-school text-3xl px-8 py-3 rounded-xl font-bold mt-8">
+                    Valider <i data-lucide="check" class="inline-block ml-2"></i>
+                </button>
+            </div>
+
+            <div id="feedback-overlay" class="hidden absolute inset-0 bg-white/90 flex flex-col items-center justify-center z-10 rounded-lg">
+                <i id="feedback-icon" class="w-32 h-32 mb-4 feedback-anim"></i>
+                <p id="feedback-text" class="text-5xl font-bold feedback-anim"></p>
+                <p id="feedback-correction" class="text-4xl mt-4 text-red-600 font-bold hidden"></p>
+            </div>
+        </div>
+
+        <div id="section-result" class="hidden-section text-center">
+            <h2 class="text-6xl font-bold mb-4 text-green-600 mt-10">Bravo <span id="result-name"></span> !</h2>
+            <i data-lucide="award" class="w-24 h-24 text-yellow-500 mx-auto mb-6"></i>
+            
+            <p class="text-4xl mb-4">Ton score : <strong id="result-score" class="text-blue-800 text-5xl"></strong></p>
+            <p class="text-3xl text-gray-600 mb-12">Temps : <span id="result-time"></span></p>
+            
+            <button onclick="app.showSection('mode')" class="btn-school text-3xl px-8 py-3 rounded-xl font-bold mr-4">
+                Rejouer
+            </button>
+            <button onclick="app.showSection('home')" class="bg-gray-200 border-2 border-gray-400 text-gray-700 text-3xl px-8 py-3 rounded-xl font-bold hover:bg-gray-300">
+                Changer d'élève
+            </button>
+        </div>
+
+        <div id="section-teacher-login" class="hidden-section text-center">
+            <button id="btn-back-login" onclick="app.showSection('home')" class="absolute top-4 left-4 text-blue-600">
+                <i data-lucide="arrow-left" class="w-8 h-8"></i>
+            </button>
+            <h2 id="teacher-login-title" class="text-4xl font-bold mb-8 mt-10 text-slate-800">Espace Enseignant</h2>
+            <div class="max-w-sm mx-auto">
+                <p id="teacher-login-desc" class="text-xl text-gray-500 mb-4 font-sans">Entrez votre mot de passe pour accéder au tableau de bord.</p>
+                <input type="password" id="teacher-pwd" class="w-full border-2 border-slate-300 rounded p-3 text-2xl font-sans mb-4 text-center" placeholder="Mot de passe" onkeypress="if(event.key === 'Enter') app.handleTeacherAuth()">
+                <button id="teacher-login-btn" onclick="app.handleTeacherAuth()" class="bg-slate-800 text-white text-2xl px-6 py-3 rounded w-full font-sans hover:bg-slate-700">
+                    Accéder
+                </button>
+                <p id="login-error" class="text-red-500 font-sans mt-2 hidden">Mot de passe incorrect.</p>
+                
+                <button id="forgot-pwd-btn" onclick="app.forgotPassword()" class="mt-6 text-slate-500 underline font-sans hover:text-slate-700">
+                    Mot de passe oublié ?
+                </button>
+            </div>
+        </div>
+
+        <div id="section-teacher-dashboard" class="hidden-section font-sans text-base">
+            <button onclick="app.showSection('home')" class="absolute top-4 left-4 text-blue-600 hover:text-blue-800">
+                <i data-lucide="log-out" class="w-6 h-6"></i>
+            </button>
+            
+            <div class="flex justify-between items-center mb-6 mt-4">
+                <h2 class="text-3xl font-bold text-slate-800">Tableau de Bord</h2>
+                <div class="space-x-2">
+                    <button onclick="app.exportCSV()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 flex items-center">
+                        <i data-lucide="download" class="w-4 h-4 mr-2"></i> Exporter CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex border-b mb-4">
+                <button class="px-4 py-2 border-b-2 border-blue-600 text-blue-600 font-bold" id="tab-scores" onclick="app.switchTab('scores')">Scores</button>
+                <button class="px-4 py-2 text-gray-500 hover:text-blue-600" id="tab-dict" onclick="app.switchTab('dict')">Dictionnaire</button>
+                <button class="px-4 py-2 text-gray-500 hover:text-blue-600" id="tab-settings" onclick="app.switchTab('settings')">Paramètres</button>
+            </div>
+
+            <div id="content-scores">
+                <div class="overflow-x-auto bg-white border rounded shadow max-h-[400px] overflow-y-auto">
+                    <table class="min-w-full table-auto">
+                        <thead class="bg-slate-100 text-slate-600 sticky top-0">
+                            <tr>
+                                <th class="px-4 py-2 text-left">Date</th>
+                                <th class="px-4 py-2 text-left">Élève</th>
+                                <th class="px-4 py-2 text-left">Famille</th>
+                                <th class="px-4 py-2 text-center">Score</th>
+                                <th class="px-4 py-2 text-center">Temps</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scores-table-body" class="divide-y text-slate-800">
+                        </tbody>
+                    </table>
+                    <p id="no-data-msg" class="text-center py-4 text-gray-500 hidden">Aucun résultat pour le moment.</p>
+                </div>
+            </div>
+
+            <div id="content-dict" class="hidden">
+                <p class="text-sm text-gray-500 mb-4">Aperçu de la forme écrite et phonétique.</p>
+                <div class="h-[400px] overflow-y-auto border rounded p-4 bg-white shadow">
+                    <table class="min-w-full table-auto text-sm">
+                        <thead class="bg-slate-100 sticky top-0">
+                            <tr>
+                                <th class="px-4 py-2 text-left">Chiffre</th>
+                                <th class="px-4 py-2 text-left">Forme Écrite</th>
+                                <th class="px-4 py-2 text-left">Phonétique</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dict-table-body" class="divide-y text-slate-800">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="content-settings" class="hidden">
+                <div class="bg-white border rounded p-6 shadow max-w-md">
+                    <h3 class="text-xl font-bold mb-4">Changer le mot de passe</h3>
+                    <input type="password" id="new-pwd" class="w-full border rounded p-2 mb-4" placeholder="Nouveau mot de passe">
+                    <button onclick="app.changePassword()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Mettre à jour</button>
+                    <p id="pwd-msg" class="mt-2 text-sm hidden"></p>
+
+                    <hr class="my-6">
+                    
+                    <h3 class="text-xl font-bold mb-4 text-red-600">Zone Dangereuse</h3>
+                    <button onclick="app.clearData()" class="bg-red-100 text-red-600 border border-red-600 px-4 py-2 rounded hover:bg-red-200">
+                        Effacer toutes les données des élèves
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function numberToWords(n) {
+            if (n === 0) return "zéro";
+            if (n === 100) return "cent";
+            
+            let words = "";
+            if (n > 100) {
+                words += "cent ";
+                n = n % 100;
+                if (n === 0) return words.trim();
+            }
+            
+            const units = ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"];
+            const teens = ["dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
+            const tens = ["", "dix", "vingt", "trente", "quarante", "cinquante", "soixante", "soixante", "quatre-vingt", "quatre-vingt"];
+
+            if (n < 10) return words + units[n];
+            if (n < 20) return words + teens[n - 10];
+
+            let d = Math.floor(n / 10);
+            let u = n % 10;
+
+            if (d === 7 || d === 9) {
+                if (u === 1 && d === 7) return words + tens[d] + "-et-onze";
+                return words + tens[d] + "-" + teens[u];
+            } else {
+                if (u === 1) return words + tens[d] + "-et-un";
+                if (u === 0) return words + (d === 8 ? "quatre-vingts" : tens[d]);
+                return words + tens[d] + "-" + units[u];
+            }
+        }
+
+        function getPhonetic(word) {
+            return "[" + word.toLowerCase()
+                .replace(/quatre-vingt-dix/g, 'katʁə-vɛ̃-dis')
+                .replace(/quatre-vingts?/g, 'katʁə-vɛ̃')
+                .replace(/soixante-dix/g, 'swasɑ̃t-dis')
+                .replace(/soixante/g, 'swasɑ̃t')
+                .replace(/cinquante/g, 'sɛ̃kɑ̃t')
+                .replace(/quarante/g, 'kaʁɑ̃t')
+                .replace(/trente/g, 'tʁɑ̃t')
+                .replace(/vingt/g, 'vɛ̃')
+                .replace(/dix/g, 'dis')
+                .replace(/cent/g, 'sɑ̃')
+                .replace(/zéro/g, 'zeʁo')
+                .replace(/un/g, 'œ̃')
+                .replace(/deux/g, 'dø')
+                .replace(/trois/g, 'tʁwa')
+                .replace(/quatre/g, 'katʁ')
+                .replace(/cinq/g, 'sɛ̃k')
+                .replace(/six/g, 'sis')
+                .replace(/sept/g, 'sɛt')
+                .replace(/huit/g, 'ɥit')
+                .replace(/neuf/g, 'nœf')
+                .replace(/onze/g, 'ɔ̃z')
+                .replace(/douze/g, 'duz')
+                .replace(/treize/g, 'tʁɛz')
+                .replace(/quatorze/g, 'katɔʁz')
+                .replace(/quinze/g, 'kɛ̃z')
+                .replace(/seize/g, 'sɛz') + "]";
+        }
+
+        const families = [
+            { id: '0-9', label: '0 à 9', min: 0, max: 9 },
+            { id: '10-19', label: '10 à 19', min: 10, max: 19 },
+            { id: '20-29', label: '20 à 29', min: 20, max: 29 },
+            { id: '30-39', label: '30 à 39', min: 30, max: 39 },
+            { id: '40-49', label: '40 à 49', min: 40, max: 49 },
+            { id: '50-59', label: '50 à 59', min: 50, max: 59 },
+            { id: '60-69', label: '60 à 69', min: 60, max: 69 },
+            { id: '70-79', label: '70 à 79', min: 70, max: 79 },
+            { id: '80-89', label: '80 à 89', min: 80, max: 89 },
+            { id: '90-99', label: '90 à 99', min: 90, max: 99 },
+            { id: '100-109', label: '100 à 109', min: 100, max: 109 },
+            { id: '110-119', label: '110 à 119', min: 110, max: 119 },
+            { id: '120-129', label: '120 à 129', min: 120, max: 129 },
+            { id: '130-139', label: '130 à 139', min: 130, max: 139 },
+            { id: '140-149', label: '140 à 149', min: 140, max: 149 },
+            { id: '150-159', label: '150 à 159', min: 150, max: 159 },
+            { id: '160-169', label: '160 à 169', min: 160, max: 169 },
+            { id: '170-179', label: '170 à 179', min: 170, max: 179 },
+            { id: '180-189', label: '180 à 189', min: 180, max: 189 },
+            { id: '190-199', label: '190 à 199', min: 190, max: 199 }
+        ];
+
+        const app = {
+            studentName: '',
+            currentFamily: null,
+            questions: [],
+            currentIndex: 0,
+            score: 0,
+            timer: null,
+            seconds: 0,
+            totalQuestions: 10,
+            
+            init() {
+                lucide.createIcons();
+                this.renderFamilyGrid();
+                
+                // Forcer la création du mot de passe au tout premier lancement
+                if (!localStorage.getItem('app_teacher_pwd')) {
+                    this.showSection('teacher-login');
+                    document.getElementById('btn-lock').classList.add('hidden');
+                } else {
+                    this.showSection('home');
+                    document.getElementById('btn-lock').classList.remove('hidden');
+                }
+            },
+
+            showModal(title, desc, isConfirm = false, onConfirm = null) {
+                const modal = document.getElementById('custom-modal');
+                document.getElementById('modal-title').innerText = title;
+                document.getElementById('modal-desc').innerText = desc;
+                
+                const cancelBtn = document.getElementById('modal-cancel-btn');
+                const confirmBtn = document.getElementById('modal-confirm-btn');
+                
+                const newConfirmBtn = confirmBtn.cloneNode(true);
+                confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+                const newCancelBtn = cancelBtn.cloneNode(true);
+                cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+
+                if (isConfirm) {
+                    newCancelBtn.classList.remove('hidden');
+                    newCancelBtn.onclick = () => {
+                        modal.classList.add('hidden');
+                    };
+                } else {
+                    newCancelBtn.classList.add('hidden');
+                }
+
+                newConfirmBtn.onclick = () => {
+                    modal.classList.add('hidden');
+                    if (onConfirm) onConfirm();
+                };
+
+                modal.classList.remove('hidden');
+            },
+
+            showSection(sectionId) {
+                const sections = ['home', 'mode', 'family', 'game', 'result', 'teacher-login', 'teacher-dashboard'];
+                sections.forEach(s => {
+                    document.getElementById('section-' + s).classList.add('hidden-section');
+                });
+                document.getElementById('section-' + sectionId).classList.remove('hidden-section');
+                
+                if(sectionId === 'teacher-dashboard') this.loadTeacherData();
+                if(sectionId === 'teacher-login') this.setupTeacherLoginUI();
+            },
+
+            setupTeacherLoginUI() {
+                const hasPwd = localStorage.getItem('app_teacher_pwd');
+                const title = document.getElementById('teacher-login-title');
+                const desc = document.getElementById('teacher-login-desc');
+                const btn = document.getElementById('teacher-login-btn');
+                const forgotBtn = document.getElementById('forgot-pwd-btn');
+                const input = document.getElementById('teacher-pwd');
+                const backBtn = document.getElementById('btn-back-login');
+
+                input.value = '';
+                document.getElementById('login-error').classList.add('hidden');
+
+                if (!hasPwd) {
+                    title.innerText = "Création du mot de passe";
+                    desc.innerText = "C'est votre première visite.\nChoisissez un mot de passe pour protéger l'espace enseignant.";
+                    btn.innerText = "Créer et Accéder";
+                    forgotBtn.classList.add('hidden');
+                    backBtn.classList.add('hidden'); 
+                } else {
+                    title.innerText = "Espace Enseignant";
+                    desc.innerText = "Entrez votre mot de passe pour accéder au tableau de bord.";
+                    btn.innerText = "Accéder";
+                    forgotBtn.classList.remove('hidden');
+                    backBtn.classList.remove('hidden');
+                }
+            },
+
+            startSetup() {
+                const name = document.getElementById('student-name').value.trim();
+                if (!name) {
+                    this.showModal("Oups !", "S'il te plaît, écris ton prénom.");
+                    return;
+                }
+                this.studentName = name;
+                this.showSection('mode');
+            },
+
+            startRandomMode() {
+                // On crée une fausse "famille" qui couvre de 0 à 100
+                const randomFamily = { id: 'random-100', label: 'Aléatoire (0 à 100)', min: 0, max: 100 };
+                this.startGame(randomFamily);
+            },
+
+            renderFamilyGrid() {
+                const grid = document.getElementById('family-grid');
+                grid.innerHTML = '';
+                families.forEach(fam => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-school text-2xl py-3 px-2 rounded-xl font-bold';
+                    btn.innerText = fam.label;
+                    btn.onclick = () => this.startGame(fam);
+                    grid.appendChild(btn);
+                });
+            },
+
+            startGame(family) {
+                this.currentFamily = family;
+                this.questions = this.generateQuestions(family.min, family.max);
+                this.currentIndex = 0;
+                this.score = 0;
+                this.seconds = 0;
+                
+                this.showSection('game');
+                this.startTimer();
+                this.loadQuestion();
+            },
+
+            generateQuestions(min, max) {
+                let nums = [];
+                for(let i=min; i<=max; i++) nums.push(i);
+                
+                for (let i = nums.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [nums[i], nums[j]] = [nums[j], nums[i]];
+                }
+                
+                return nums.slice(0, Math.min(this.totalQuestions, nums.length));
+            },
+
+            startTimer() {
+                clearInterval(this.timer);
+                document.getElementById('timer-display').innerText = "00:00";
+                this.timer = setInterval(() => {
+                    this.seconds++;
+                    const m = String(Math.floor(this.seconds / 60)).padStart(2, '0');
+                    const s = String(this.seconds % 60).padStart(2, '0');
+                    document.getElementById('timer-display').innerText = `${m}:${s}`;
+                }, 1000);
+            },
+
+            loadQuestion() {
+                const currentNum = this.questions[this.currentIndex];
+                const word = numberToWords(currentNum);
+                
+                document.getElementById('question-counter').innerText = this.currentIndex + 1;
+                document.getElementById('word-display').innerText = word;
+                
+                // Intégration de la Phonétique
+                document.getElementById('phonetic-display').innerText = getPhonetic(word);
+                
+                const input = document.getElementById('number-input');
+                input.value = '';
+                input.focus();
+            },
+
+            playAudio() {
+                const word = document.getElementById('word-display').innerText;
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(word);
+                    utterance.lang = 'fr-FR';
+                    utterance.rate = 0.85;
+                    window.speechSynthesis.speak(utterance);
+                } else {
+                    this.showModal("Erreur", "Désolé, la lecture audio n'est pas supportée sur ton appareil.");
+                }
+            },
+
+            checkAnswer() {
+                const inputVal = document.getElementById('number-input').value;
+                if (inputVal === '') return;
+
+                const answer = parseInt(inputVal, 10);
+                const correct = this.questions[this.currentIndex];
+                
+                if (answer === correct) {
+                    this.score++;
+                    this.showFeedback(true);
+                } else {
+                    this.showFeedback(false, correct);
+                }
+            },
+
+            showFeedback(isSuccess, correctAnswer = null) {
+                const overlay = document.getElementById('feedback-overlay');
+                const icon = document.getElementById('feedback-icon');
+                const text = document.getElementById('feedback-text');
+                const correction = document.getElementById('feedback-correction');
+                
+                overlay.classList.remove('hidden');
+                correction.classList.add('hidden');
+                
+                if (isSuccess) {
+                    icon.setAttribute('data-lucide', 'check-circle');
+                    icon.className = 'w-32 h-32 mb-4 feedback-anim text-green-500';
+                    text.className = 'text-5xl font-bold feedback-anim text-green-600';
+                    text.innerText = "Bravo !";
+                } else {
+                    icon.setAttribute('data-lucide', 'x-circle');
+                    icon.className = 'w-32 h-32 mb-4 feedback-anim text-red-500';
+                    text.className = 'text-5xl font-bold feedback-anim text-red-600';
+                    text.innerText = "Oups !";
+                    
+                    correction.innerText = `C'était : ${correctAnswer}`;
+                    correction.classList.remove('hidden');
+                }
+                
+                lucide.createIcons();
+
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                    this.nextQuestion();
+                }, isSuccess ? 1500 : 2500);
+            },
+
+            nextQuestion() {
+                this.currentIndex++;
+                if (this.currentIndex < this.questions.length) {
+                    this.loadQuestion();
+                } else {
+                    this.endGame();
+                }
+            },
+
+            endGame() {
+                clearInterval(this.timer);
+                this.saveScore();
+
+                document.getElementById('result-name').innerText = this.studentName;
+                document.getElementById('result-score').innerText = `${this.score} / ${this.questions.length}`;
+                
+                const m = String(Math.floor(this.seconds / 60)).padStart(2, '0');
+                const s = String(this.seconds % 60).padStart(2, '0');
+                document.getElementById('result-time').innerText = `${m} min ${s} sec`;
+                
+                this.showSection('result');
+            },
+
+            quitGame() {
+                this.showModal("Quitter ?", "Veux-tu vraiment arrêter la dictée ?", true, () => {
+                    clearInterval(this.timer);
+                    this.showSection('mode');
+                });
+            },
+
+            saveScore() {
+                try {
+                    let scores = JSON.parse(localStorage.getItem('app_student_scores') || '[]');
+                    const m = String(Math.floor(this.seconds / 60)).padStart(2, '0');
+                    const s = String(this.seconds % 60).padStart(2, '0');
+                    
+                    scores.push({
+                        date: new Date().toLocaleDateString('fr-FR', {hour: '2-digit', minute:'2-digit'}),
+                        name: this.studentName,
+                        family: this.currentFamily.label,
+                        score: `${this.score}/${this.questions.length}`,
+                        time: `${m}:${s}`
+                    });
+                    
+                    localStorage.setItem('app_student_scores', JSON.stringify(scores));
+                } catch(e) {
+                    console.error("Erreur de sauvegarde locale", e);
+                }
+            },
+
+            handleTeacherAuth() {
+                const pwd = document.getElementById('teacher-pwd').value.trim();
+                const hasPwd = localStorage.getItem('app_teacher_pwd');
+
+                if (!pwd) return;
+
+                if (!hasPwd) {
+                    if (pwd.length < 4) {
+                        document.getElementById('login-error').innerText = "Le mot de passe doit faire au moins 4 caractères.";
+                        document.getElementById('login-error').classList.remove('hidden');
+                        return;
+                    }
+                    localStorage.setItem('app_teacher_pwd', pwd);
+                    document.getElementById('login-error').classList.add('hidden');
+                    document.getElementById('btn-lock').classList.remove('hidden');
+                    
+                    this.showModal("Bienvenue", "Mot de passe créé avec succès !\nLes élèves peuvent maintenant jouer.", false, () => {
+                        this.showSection('home');
+                    });
+                } else {
+                    if (pwd === hasPwd) {
+                        document.getElementById('login-error').classList.add('hidden');
+                        this.showSection('teacher-dashboard');
+                    } else {
+                        document.getElementById('login-error').innerText = "Mot de passe incorrect.";
+                        document.getElementById('login-error').classList.remove('hidden');
+                    }
+                }
+            },
+
+            forgotPassword() {
+                const warning = "ATTENTION : ZONE DE DANGER !\n\nSi vous réinitialisez votre mot de passe, cela EFFACERA DÉFINITIVEMENT tous les scores et données des élèves pour des raisons de sécurité.\n\nVoulez-vous vraiment continuer ?";
+                
+                this.showModal("Mot de passe oublié", warning, true, () => {
+                    this.showModal("Dernière confirmation", "Êtes-vous absolument sûr ?\nToutes les données des élèves seront perdues.", true, () => {
+                        localStorage.removeItem('app_teacher_pwd');
+                        localStorage.removeItem('app_student_scores');
+                        
+                        this.showModal("Réinitialisé", "Le mot de passe et les données ont été réinitialisés.", false, () => {
+                            this.setupTeacherLoginUI();
+                        });
+                    });
+                });
+            },
+
+            switchTab(tab) {
+                ['scores', 'dict', 'settings'].forEach(t => {
+                    document.getElementById('content-' + t).classList.add('hidden');
+                    document.getElementById('tab-' + t).className = "px-4 py-2 text-gray-500 hover:text-blue-600";
+                });
+                
+                document.getElementById('content-' + tab).classList.remove('hidden');
+                document.getElementById('tab-' + tab).className = "px-4 py-2 border-b-2 border-blue-600 text-blue-600 font-bold";
+            },
+
+            loadTeacherData() {
+                const scores = JSON.parse(localStorage.getItem('app_student_scores') || '[]');
+                const tbody = document.getElementById('scores-table-body');
+                tbody.innerHTML = '';
+                
+                if (scores.length === 0) {
+                    document.getElementById('no-data-msg').classList.remove('hidden');
+                } else {
+                    document.getElementById('no-data-msg').classList.add('hidden');
+                    scores.reverse().forEach(s => {
+                        tbody.innerHTML += `
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-2 border-b">${s.date}</td>
+                                <td class="px-4 py-2 border-b font-bold">${s.name}</td>
+                                <td class="px-4 py-2 border-b">${s.family}</td>
+                                <td class="px-4 py-2 border-b text-center font-bold text-blue-600">${s.score}</td>
+                                <td class="px-4 py-2 border-b text-center text-gray-500">${s.time}</td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                const dictBody = document.getElementById('dict-table-body');
+                if (dictBody.children.length === 0) {
+                    let html = '';
+                    for(let i=0; i<=199; i++) {
+                        let word = numberToWords(i);
+                        html += `
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-1 border-b font-bold">${i}</td>
+                                <td class="px-4 py-1 border-b">${word}</td>
+                                <td class="px-4 py-1 border-b text-gray-500 italic">${getPhonetic(word)}</td>
+                            </tr>
+                        `;
+                    }
+                    dictBody.innerHTML = html;
+                }
+            },
+
+            changePassword() {
+                const newPwd = document.getElementById('new-pwd').value.trim();
+                const msg = document.getElementById('pwd-msg');
+                if (newPwd.length < 4) {
+                    msg.innerText = "Le mot de passe doit faire au moins 4 caractères.";
+                    msg.className = "mt-2 text-sm text-red-600 block";
+                    return;
+                }
+                localStorage.setItem('app_teacher_pwd', newPwd);
+                document.getElementById('new-pwd').value = '';
+                msg.innerText = "Mot de passe mis à jour avec succès !";
+                msg.className = "mt-2 text-sm text-green-600 block";
+                setTimeout(() => msg.classList.add('hidden'), 3000);
+            },
+
+            clearData() {
+                this.showModal("Attention", "Voulez-vous vraiment effacer tous les scores des élèves ? Cette action est irréversible.", true, () => {
+                    localStorage.removeItem('app_student_scores');
+                    this.loadTeacherData();
+                });
+            },
+
+            exportCSV() {
+                const scores = JSON.parse(localStorage.getItem('app_student_scores') || '[]');
+                if (scores.length === 0) {
+                    this.showModal("Oups", "Aucune donnée à exporter.");
+                    return;
+                }
+
+                let csvContent = "data:text/csv;charset=utf-8,";
+                csvContent += "Date;Eleve;Famille;Score;Temps\n";
+
+                scores.forEach(row => {
+                    csvContent += `${row.date};${row.name};${row.family};'${row.score}';${row.time}\n`;
+                });
+
+                const encodedUri = encodeURI(csvContent);
+                const a = document.createElement('a');
+                a.setAttribute("href", encodedUri);
+                a.setAttribute("download", "Resultats_Dictee_Nombres.csv");
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+        };
+
+        window.onload = () => app.init();
+
+    </script>
+</body>
+</html>
